@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foodville</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@17/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
+  <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { background-color: #0f0f0f; font-family: 'Segoe UI', Roboto, system-ui, -apple-system, 'Helvetica Neue', Arial; }
+    .modal-bg { background: rgba(0, 0, 0, 0.6); }
+    img, video, iframe { object-fit: cover; }
+    .text-xxs { font-size: 0.70rem; line-height: 0.9rem; }
+  </style>
+</head>
+<body class="text-white">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo, useRef, useEffect } = React;
+
+    // --- Full recipes array (original + 20 new entries) ---
+    const originalRecipes = [
+      { name: 'Spaghetti', img: 'pizza.jfif', price: 12, rating: 4.5, ingredients: ['spaghetti', 'beef'], time: 30, fullRecipe: 'Boil pasta, cook beef, mix with sauce.' },
+      { name: 'Veggie Stir', img: 'spaghetti bolo.jfif', price: 10, rating: 4.2, ingredients: ['veggies'], time: 20, fullRecipe: 'Stir-fry fresh vegetables with seasoning.' },
+      { name: 'Pancakes', img: 'tacos.jpg', price: 8, rating: 4.7, ingredients: ['banana', 'flour'], time: 15, fullRecipe: 'Mix banana and flour, pan-fry till golden.' },
+      { name: 'Curry', img: 'food-plates-pacific-saury-rice-wallpaper-thumb.jpg', price: 14, rating: 4.6, ingredients: ['chicken', 'spices'], time: 40, fullRecipe: 'Cook chicken with spices and curry sauce.' },
+      { name: 'Egg Fried Rice', img: 'bbq ribs.jfif', price: 9, rating: 4.3, ingredients: ['rice', 'egg', 'peas'], time: 20, fullRecipe: 'Fry rice with egg and peas in soy sauce.' },
+      { name: 'Lasagna', img: 'spaghetti bolo.jfif', price: 16, rating: 4.8, ingredients: ['pasta', 'cheese', 'meat'], time: 50, fullRecipe: 'Layer pasta with meat and cheese, bake.' },
+      { name: 'Smoothie Bowl', img: 'tacos.jpg', price: 7, rating: 4.2, ingredients: ['berries', 'banana', 'yogurt'], time: 10, fullRecipe: 'Blend fruits, pour into bowl, top with seeds.' },
+      { name: 'Avocado Toast', img: 'delicious-bread-with-avocado_935552-1023.jpg', price: 6, rating: 4.1, ingredients: ['bread', 'avocado', 'salt'], time: 5, fullRecipe: 'Mash avocado, spread on toast, season.' },
+      { name: 'Omelette', img: 'egg omlet.jfif', price: 5, rating: 4.0, ingredients: ['eggs', 'cheese', 'onion'], time: 10, fullRecipe: 'Whisk eggs, cook in pan with fillings.' },
+      { name: 'BBQ Ribs', img: 'ribs t bone.jpg', price: 18, rating: 4.7, ingredients: ['ribs', 'bbq sauce'], time: 90, fullRecipe: 'Slow cook ribs, brush with BBQ sauce.' },
+      { name: 'Miso Soup', img: 'bbq ribs.jfif', price: 6, rating: 4.5, ingredients: ['miso', 'tofu', 'seaweed'], time: 15, fullRecipe: 'Heat broth, add miso, tofu and seaweed.' },
+      { name: 'Shrimp Pasta', img: 'pasta', price: 14, rating: 4.4, ingredients: ['shrimp', 'pasta', 'garlic'], time: 25, fullRecipe: 'Cook shrimp with garlic, toss with pasta.' },
+      { name: 'Stuffed Peppers', img: 'burger.jfif', price: 13, rating: 4.3, ingredients: ['bell pepper', 'rice', 'meat'], time: 40, fullRecipe: 'Fill peppers with rice and meat, bake.' },
+      { name: 'Greek Salad', img: 'salad', price: 8, rating: 4.6, ingredients: ['feta', 'cucumber', 'olives'], time: 10, fullRecipe: 'Chop veggies, mix with feta and olives.' },
+      { name: 'Chocolate Cake', img: 'egg rice.jfif', price: 20, rating: 4.9, ingredients: ['chocolate', 'flour', 'eggs'], time: 60, fullRecipe: 'Mix ingredients, bake till cooked through.' },
+      { name: 'Apple Pie', img: 'spaghetti bolo.jfif', price: 12, rating: 4.6, ingredients: ['apple', 'flour', 'butter'], time: 60, fullRecipe: 'Prepare filling and bake in crust.' },
+      { name: 'Beef Tacos', img: 'miso soup.jpg', price: 11, rating: 4.5, ingredients: ['beef', 'tortilla', 'cheese'], time: 20, fullRecipe: 'Cook beef, assemble tacos.' },
+      { name: 'Chicken Alfredo', img: 'chicken.jfif', price: 15, rating: 4.7, ingredients: ['chicken', 'pasta', 'cream'], time: 30, fullRecipe: 'Make sauce, toss with pasta and chicken.' },
+      { name: 'Fish & Chips', img: 'pizza.jfif', price: 14, rating: 4.4, ingredients: ['fish', 'potatoes'], time: 45, fullRecipe: 'Fry fish and chips until crispy.' },
+      { name: 'Pumpkin Soup', img: 'egg omlet.jfif', price: 9, rating: 4.3, ingredients: ['pumpkin', 'cream'], time: 40, fullRecipe: 'Blend cooked pumpkin with cream.' },
+      { name: 'Caesar Salad', img: 'OIP3rrwr.jfif', price: 8, rating: 4.4, ingredients: ['lettuce', 'croutons', 'dressing'], time: 15, fullRecipe: 'Toss all ingredients.' },
+      { name: 'Beef Burger', img: 'food-plates-pacific-saury-rice-wallpaper-thumb.jpg', price: 13, rating: 4.8, ingredients: ['beef', 'bun', 'cheese'], time: 25, fullRecipe: 'Grill patty and assemble burger.' },
+      { name: 'Veggie Pizza', img: 'pizza.jfif', price: 14, rating: 4.5, ingredients: ['dough', 'vegetables', 'cheese'], time: 30, fullRecipe: 'Top dough and bake.' },
+      { name: 'Chicken Curry', img: 'istockphoto-1404001241-612x612.jpg', price: 14, rating: 4.7, ingredients: ['chicken', 'spices', 'cream'], time: 50, fullRecipe: 'Cook all together until tender.' },
+      { name: 'Steak', img: 'pizza.jfif', price: 18, rating: 4.9, ingredients: ['beef steak'], time: 40, fullRecipe: 'Season and pan-sear steak.' },
+      { name: 'Shrimp Cocktail', img: 'bbq ribs.jfif', price: 12, rating: 4.5, ingredients: ['shrimp', 'sauce'], time: 20, fullRecipe: 'Cook and chill shrimp.' },
+      { name: 'Quiche Lorraine', img: 'chicken.jfif', price: 13, rating: 4.6, ingredients: ['eggs', 'bacon', 'cheese'], time: 45, fullRecipe: 'Bake eggs in pastry.' },
+      { name: 'Ramen', img: 'OIP3rrwr.jfif', price: 11, rating: 4.7, ingredients: ['noodles', 'broth'], time: 35, fullRecipe: 'Simmer broth, add ingredients.' },
+      { name: 'Sausage Rolls', img: 'images.jfif', price: 10, rating: 4.4, ingredients: ['sausage', 'pastry'], time: 30, fullRecipe: 'Wrap sausages, bake.' },
+      { name: 'Falafel', img: 'ribs t bone.jpg', price: 9, rating: 4.5, ingredients: ['chickpeas', 'spices'], time: 40, fullRecipe: 'Fry blended chickpea balls.' },
+      { name: 'Pad Thai', img: 'salad', price: 13, rating: 4.8, ingredients: ['noodles', 'shrimp', 'peanuts'], time: 30, fullRecipe: 'Stir-fry everything.' },
+      { name: 'Poke Bowl', img: 'spaghetti bolo.jfif', price: 14, rating: 4.6, ingredients: ['fish', 'rice', 'veggies'], time: 25, fullRecipe: 'Assemble all ingredients.' },
+      { name: 'Gnocchi', img: 'tacos.jpg', price: 12, rating: 4.4, ingredients: ['potatoes', 'flour'], time: 35, fullRecipe: 'Boil then sauté gnocchi.' },
+      { name: 'Eggplant Parmesan', img: 'egg omlet.jfif', price: 12, rating: 4.5, ingredients: ['eggplant', 'cheese'], time: 50, fullRecipe: 'Layer and bake.' },
+      { name: 'Beef Stroganoff', img: 'food-plates-pacific-saury-rice-wallpaper-thumb.jpg', price: 15, rating: 4.7, ingredients: ['beef', 'cream'], time: 40, fullRecipe: 'Cook beef and sauce.' },
+      { name: 'Clam Chowder', img: 'pasta', price: 11, rating: 4.6, ingredients: ['clams', 'cream'], time: 45, fullRecipe: 'Simmer until thick.' },
+      { name: 'Bruschetta', img: 'pizza.jfif', price: 8, rating: 4.4, ingredients: ['bread', 'tomato', 'basil'], time: 15, fullRecipe: 'Toast bread and top.' },
+      { name: 'Cornbread', img: 'salad', price: 7, rating: 4.3, ingredients: ['cornmeal'], time: 30, fullRecipe: 'Bake cornbread.' },
+      { name: 'Lentil Soup', img: 'bbq ribs.jfif', price: 9, rating: 4.5, ingredients: ['lentils', 'veggies'], time: 50, fullRecipe: 'Simmer all ingredients.' },
+      { name: 'Chicken Wings', img: 'chicken.jfif', price: 12, rating: 4.6, ingredients: ['chicken wings', 'sauce'], time: 45, fullRecipe: 'Bake or fry wings with sauce.' },
+      { name: 'Nachos', img: 'tacos.jpg', price: 10, rating: 4.5, ingredients: ['tortilla chips', 'cheese'], time: 20, fullRecipe: 'Layer and bake nachos.' },
+      { name: 'Shrimp Fried Rice', img: 'pasta', price: 11, rating: 4.6, ingredients: ['rice', 'shrimp'], time: 25, fullRecipe: 'Stir-fry rice and shrimp.' },
+      { name: 'Macaron', img: 'delicious-bread-with-avocado_935552-1023.jpg', price: 2, rating: 4.4, ingredients: ['almond', 'sugar'], time: 60, fullRecipe: 'Bake delicate almond cookies.' },
+      { name: 'Chili', img: 'egg rice.jfif', price: 12, rating: 4.7, ingredients: ['beef', 'beans'], time: 60, fullRecipe: 'Simmer meat and beans.' },
+      { name: 'Tiramisu', img: 'istockphoto-1404001241-612x612.jpg', price: 15, rating: 4.8, ingredients: ['mascarpone', 'coffee'], time: 40, fullRecipe: 'Layer ladyfingers and cream.' },
+      { name: 'Crepes', img: 'spaghetti bolo.jfif', price: 8, rating: 4.6, ingredients: ['flour', 'milk', 'egg'], time: 20, fullRecipe: 'Cook thin pancakes.' },
+      { name: 'Paella', img: 'egg omlet.jfif', price: 16, rating: 4.7, ingredients: ['rice', 'seafood'], time: 60, fullRecipe: 'Cook rice with seafood.' },
+      // --- 20 additional recipes appended ---
+      { name: 'Matcha Pancakes', img: 'matcha.jpg', price: 9, rating: 4.5, ingredients: ['matcha', 'milk', 'flour'], time: 20, fullRecipe: 'Mix matcha into batter and cook.' },
+      { name: 'Shakshuka', img: 'shakshuka.jpg', price: 10, rating: 4.6, ingredients: ['eggs', 'tomato', 'pepper'], time: 30, fullRecipe: 'Simmer sauce, crack eggs, cook until set.' },
+      { name: 'Kimchi Fried Rice', img: 'kimchi.jpg', price: 11, rating: 4.7, ingredients: ['rice', 'kimchi', 'egg'], time: 20, fullRecipe: 'Stir-fry kimchi with rice and top with egg.' },
+      { name: 'Falooda', img: 'falooda.jpg', price: 5, rating: 4.2, ingredients: ['milk', 'vermicelli', 'syrup'], time: 10, fullRecipe: 'Layer ingredients and chill.' },
+      { name: 'Ceviche', img: 'ceviche.jpg', price: 13, rating: 4.6, ingredients: ['fish', 'lime', 'onion'], time: 25, fullRecipe: 'Marinate fish in citrus and serve fresh.' },
+      { name: 'Shawarma Wrap', img: 'shawarma.jpg', price: 9, rating: 4.5, ingredients: ['chicken', 'tortilla', 'sauce'], time: 25, fullRecipe: 'Grill spiced meat and wrap with veggies.' },
+      { name: 'Ratatouille', img: 'ratatouille.jpg', price: 10, rating: 4.4, ingredients: ['eggplant', 'tomato', 'zucchini'], time: 50, fullRecipe: 'Layer and bake vegetables with herbs.' },
+      { name: 'Pumpkin Risotto', img: 'risotto.jpg', price: 14, rating: 4.6, ingredients: ['rice', 'pumpkin', 'parmesan'], time: 40, fullRecipe: 'Slowly cook rice with pumpkin and stock.' },
+      { name: 'Belgian Waffles', img: 'waffles.jpg', price: 7, rating: 4.5, ingredients: ['flour', 'eggs', 'milk'], time: 20, fullRecipe: 'Whisk batter and cook in waffle iron.' },
+      { name: 'Mango Sticky Rice', img: 'mango.jpg', price: 6, rating: 4.7, ingredients: ['mango', 'rice', 'coconut'], time: 30, fullRecipe: 'Cook sticky rice and serve with mango.' },
+      { name: 'Sopes', img: 'sopes.jpg', price: 8, rating: 4.3, ingredients: ['masa', 'beans', 'cheese'], time: 30, fullRecipe: 'Form masa rounds, top with fillings.' },
+      { name: 'Okonomiyaki', img: 'okonomi.jpg', price: 12, rating: 4.6, ingredients: ['cabbage', 'egg', 'flour'], time: 25, fullRecipe: 'Mix and pan-fry savory pancake.' },
+      { name: 'Bulgogi', img: 'bulgogi.jpg', price: 15, rating: 4.8, ingredients: ['beef', 'soy', 'sugar'], time: 35, fullRecipe: 'Marinate beef and grill quickly.' },
+      { name: 'Paneer Tikka', img: 'paneer.jpg', price: 11, rating: 4.5, ingredients: ['paneer', 'spices'], time: 30, fullRecipe: 'Skewer marinated paneer and grill.' },
+      { name: 'Gulab Jamun', img: 'gulab.jpg', price: 4, rating: 4.4, ingredients: ['milk solids', 'syrup'], time: 45, fullRecipe: 'Fry dough balls and soak in syrup.' },
+      { name: 'Kimchi Stew', img: 'kimchi_stew.jpg', price: 13, rating: 4.6, ingredients: ['kimchi', 'tofu', 'pork'], time: 40, fullRecipe: 'Simmer kimchi with stock and tofu.' },
+      { name: 'Beetroot Carpaccio', img: 'beet.jpg', price: 9, rating: 4.2, ingredients: ['beetroot', 'olive oil'], time: 15, fullRecipe: 'Thinly slice beets and dress.' },
+      { name: 'Sourdough Loaf', img: 'sourdough.jpg', price: 6, rating: 4.7, ingredients: ['flour', 'starter'], time: 180, fullRecipe: 'Ferment dough and bake slowly.' },
+      { name: 'Mole Poblano', img: 'mole.jpg', price: 16, rating: 4.6, ingredients: ['chili', 'chocolate'], time: 90, fullRecipe: 'Slow cook rich mole sauce with turkey.' },
+      { name: 'Ricotta Gnocchi', img: 'ricotta.jpg', price: 13, rating: 4.5, ingredients: ['ricotta', 'flour'], time: 30, fullRecipe: 'Mix and boil tender dumplings.' },
+      { name: 'Baklava', img: 'baklava.jpg', price: 5, rating: 4.6, ingredients: ['phyllo', 'nuts', 'syrup'], time: 60, fullRecipe: 'Layer and bake with syrup.' },
+      { name: 'Caponata', img: 'caponata.jpg', price: 9, rating: 4.4, ingredients: ['eggplant', 'tomato', 'capers'], time: 40, fullRecipe: 'Sauté and sweeten eggplant relish.' }
+    ];
+
+    // Stable remote images via picsum, keep order & count
+    const recipesData = originalRecipes.map((r, idx) => ({
+      ...r,
+      img: `https://picsum.photos/seed/${encodeURIComponent(r.name + '_' + idx)}/600/600`
+    }));
+
+    // Simple fake auth (local state only) for demo login/register pages
+    const fakeAuth = {
+      users: [],
+      register({ name, email, password }){
+        if(this.users.find(u => u.email === email)) return { ok:false, message: 'Email already exists' };
+        this.users.push({ name, email, password });
+        return { ok:true };
+      },
+      login({ email, password }){
+        const u = this.users.find(x => x.email === email && x.password === password);
+        if(u) return { ok:true, user: u };
+        return { ok:false, message: 'Invalid credentials' };
+      }
+    };
+
+    function Nav({ view, setView, showSearch, searchQuery, setSearchQuery }){
+      return (
+        <nav className="bg-gray-900/95 backdrop-blur shadow-md fixed top-0 w-full z-50">
+          <div className="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div className="flex space-x-6 items-center text-white">
+              <h1 className="text-2xl font-bold text-orange-400 cursor-pointer" onClick={() => setView('home')}>Foodville</h1>
+              <button onClick={() => setView('home')} className="hover:text-orange-300">Home</button>
+              <button onClick={() => setView('recipes')} className="hover:text-orange-300">Recipes</button>
+              <button onClick={() => setView('videos')} className="hover:text-orange-300">Videos</button>
+              <button onClick={() => setView('about')} className="hover:text-orange-300">About</button>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              {showSearch && (
+                <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="rounded-full px-3 py-1 text-black text-sm" placeholder="Filter recipes..." />
+              )}
+              <button onClick={() => setView('login')} className="bg-orange-500 hover:bg-orange-600 px-3 py-1 rounded-full text-sm">Login</button>
+              <button onClick={() => setView('register')} className="bg-white text-black hover:bg-gray-200 px-3 py-1 rounded-full text-sm">Register</button>
+            </div>
+          </div>
+        </nav>
+      );
+    }
+
+    function Home({ onOpenModal, onCommentSubmit, submittedComment }){
+      const [readMore, setReadMore] = useState(false);
+      const [comment, setComment] = useState('');
+
+      const handleSubmit = () => {
+        if(!comment.trim()) return;
+        onCommentSubmit(comment.trim());
+        setComment('');
+      };
+
+      return (
+        <div className="text-orange-300">
+          <h2 className="text-3xl font-bold mb-4 text-center">Welcome to Foodville!</h2>
+          <p className="mb-4 px-2 text-orange-200">
+            Discover exotic flavors, easy-to-make meals, and chef recipes every week.
+            {readMore && (
+              <>
+                {' '} Recipes are step-by-step guides that turn ingredients into meals. From simple to gourmet, they can be tailored to your preferences and dietary needs.
+              </>
+            )}
+          </p>
+          <div className="text-center">
+            <button onClick={() => setReadMore(!readMore)} className="text-sm bg-orange-500 hover:bg-orange-600 px-4 py-2 rounded-full">{readMore ? 'Show Less' : 'Read More'}</button>
+          </div>
+
+          <div className="mt-10 px-1">
+            <h3 className="text-xl text-orange-400 mb-2">Leave a Comment</h3>
+            <textarea className="w-full p-3 text-black rounded-2xl mb-2" rows="4" placeholder="Share your thoughts..." value={comment} onChange={e => setComment(e.target.value)} />
+            <div className="flex items-center space-x-2">
+              <button onClick={handleSubmit} className="bg-orange-500 hover:bg-orange-600 px-5 py-2 rounded-full">Submit</button>
+              {submittedComment && <p className="mt-1 text-sm text-green-400">Your comment: {submittedComment}</p>}
+            </div>
+          </div>
+
+          <h3 className="mt-12 text-xl text-orange-400 mb-4">Weekend Highlights</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            {recipesData.slice(0,4).map((r, i) => (
+              <div key={i} onClick={() => onOpenModal(r)} className="relative bg-gray-800 rounded-2xl cursor-pointer hover:shadow-2xl hover:-translate-y-1 transition overflow-hidden p-4 text-center">
+                <div className="mx-auto w-32 h-32 md:w-40 md:h-40 rounded-full overflow-hidden ring-2 ring-orange-500/50">
+                  <img src={r.img} alt={r.name} className="w-full h-full" />
+                </div>
+                <div className="mt-3">
+                  <h3 className="text-sm font-semibold text-orange-300">{r.name}</h3>
+                  <p className="text-xxs text-gray-300">★ {r.rating} · ${r.price}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function Recipes({ onOpenModal, searchQuery }){
+      const filtered = useMemo(
+        () => recipesData.filter(r => r.name.toLowerCase().includes(searchQuery.toLowerCase())),
+        [searchQuery]
+      );
+
+      return (
+        <>
+          <h2 className="text-2xl font-bold text-orange-300 mb-6">All Recipes ({filtered.length})</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-5">
+            {filtered.map((r, i) => (
+              <button
+                key={i}
+                onClick={() => onOpenModal(r)}
+                className="relative bg-gray-800 rounded-2xl shadow hover:shadow-2xl transition hover:-translate-y-0.5 cursor-pointer overflow-hidden p-4 text-center"
+              >
+                {/* WHITE inner background for the image circle */}
+                <div className="mx-auto rounded-full bg-white p-1 ring-2 ring-orange-500/40 w-28 h-28 md:w-32 md:h-32">
+                  <div className="w-full h-full rounded-full overflow-hidden">
+                    <img src={r.img} alt={r.name} className="w-full h-full" />
+                  </div>
+                </div>
+
+                <div className="mt-3">
+                  <h3 className="text-xs font-semibold text-orange-300 truncate">{r.name}</h3>
+                  <p className="text-xxs text-gray-300">Price: ${r.price} · {r.rating}★</p>
+                </div>
+                <span className="absolute top-2 right-2 text-xxs bg-black/60 rounded-full px-2 py-0.5 text-yellow-300 font-semibold">★ {r.rating}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      );
+    }
+
+    function About(){
+      return (
+        <div className="text-orange-300">
+          <h2 className="text-2xl font-bold mb-4">About the Show</h2>
+          <p><strong>Foodville</strong> is a fun, informative cooking show hosted by chef Jamie Flame, bringing flavors from around the world into your kitchen every week.</p>
+        </div>
+      );
+    }
+
+    function Login({ onLogin }){
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [msg, setMsg] = useState(null);
+
+      const submit = (e) => {
+        e.preventDefault();
+        const res = fakeAuth.login({ email, password });
+        if(res.ok){
+          setMsg({ type: 'success', text: 'Login successful!' });
+          onLogin(res.user);
+        } else {
+          setMsg({ type: 'error', text: res.message });
+        }
+      };
+
+      return (
+        <div className="max-w-md mx-auto bg-gray-900 p-6 rounded-2xl">
+          <h3 className="text-xl font-semibold mb-4">Login</h3>
+          <form onSubmit={submit}>
+            <label className="block mb-2 text-sm">Email</label>
+            <input required value={email} onChange={e=>setEmail(e.target.value)} className="w-full mb-3 p-2 rounded-xl text-black" type="email" />
+            <label className="block mb-2 text-sm">Password</label>
+            <input required value={password} onChange={e=>setPassword(e.target.value)} className="w-full mb-3 p-2 rounded-xl text-black" type="password" />
+            <div className="flex items-center justify-between">
+              <button className="bg-orange-500 hover:bg-orange-600 px-5 py-2 rounded-full" type="submit">Login</button>
+            </div>
+          </form>
+          {msg && <p className={`mt-3 ${msg.type==='success'?'text-green-400':'text-red-400'}`}>{msg.text}</p>}
+        </div>
+      );
+    }
+
+    function Register({ onRegister }){
+      const [name, setName] = useState('');
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [msg, setMsg] = useState(null);
+
+      const submit = (e) => {
+        e.preventDefault();
+        const res = fakeAuth.register({ name, email, password });
+        if(res.ok){
+          setMsg({ type:'success', text: 'Registered! You can now login.' });
+          onRegister({ name, email });
+        } else {
+          setMsg({ type:'error', text: res.message });
+        }
+      };
+
+      return (
+        <div className="max-w-md mx-auto bg-gray-900 p-6 rounded-2xl">
+          <h3 className="text-xl font-semibold mb-4">Register</h3>
+          <form onSubmit={submit}>
+            <label className="block mb-2 text-sm">Full name</label>
+            <input required value={name} onChange={e=>setName(e.target.value)} className="w-full mb-3 p-2 rounded-xl text-black" type="text" />
+            <label className="block mb-2 text-sm">Email</label>
+            <input required value={email} onChange={e=>setEmail(e.target.value)} className="w-full mb-3 p-2 rounded-xl text-black" type="email" />
+            <label className="block mb-2 text-sm">Password</label>
+            <input required value={password} onChange={e=>setPassword(e.target.value)} className="w-full mb-3 p-2 rounded-xl text-black" type="password" />
+            <div className="flex items-center justify-between">
+              <button className="bg-white text-black hover:bg-gray-200 px-5 py-2 rounded-full" type="submit">Register</button>
+            </div>
+          </form>
+          {msg && <p className={`mt-3 ${msg.type==='success'?'text-green-400':'text-red-400'}`}>{msg.text}</p>}
+        </div>
+      );
+    }
+
+    function Modal({ item, onClose }){
+      if(!item) return null;
+      return (
+        <div className="fixed inset-0 flex justify-center items-center modal-bg z-50 px-4">
+          <div className="bg-orange-900 p-6 rounded-2xl max-w-2xl w-full relative">
+            <button onClick={onClose} className="absolute top-2 right-3 text-white text-2xl leading-none">&times;</button>
+            <div className="w-44 h-44 mx-auto rounded-full overflow-hidden ring-4 ring-orange-500/60 mb-4">
+              <img src={item.img} alt="" className="w-full h-full" />
+            </div>
+            <div className="text-white text-center">
+              <h3 className="text-2xl font-bold mb-2">{item.name}</h3>
+              <p><strong>Price:</strong> ${item.price}</p>
+              <p><strong>Rating:</strong> {item.rating}★</p>
+              <p><strong>Ingredients:</strong> {item.ingredients.join(', ')}</p>
+              <p><strong>Time:</strong> {item.time} minutes</p>
+              <p className="mt-2"><strong>Full Recipe:</strong> {item.fullRecipe}</p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --------- TheMealDB-powered Video Gallery (20 items, smaller cards) ----------
+    function useMealDBVideos(targetCount = 20) {
+      const [videos, setVideos] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [error, setError] = useState(null);
+
+      useEffect(() => {
+        let cancelled = false;
+
+        async function load() {
+          setLoading(true);
+          setError(null);
+          try {
+            const endpoints = [
+              'https://www.themealdb.com/api/json/v1/1/search.php?s=',
+              'https://www.themealdb.com/api/json/v1/1/filter.php?c=Beef',
+              'https://www.themealdb.com/api/json/v1/1/filter.php?c=Chicken',
+              'https://www.themealdb.com/api/json/v1/1/filter.php?c=Dessert'
+            ];
+
+            const res = await fetch(endpoints[0]);
+            const data = await res.json();
+            let meals = Array.isArray(data.meals) ? data.meals : [];
+
+            if (meals.filter(m => m.strYoutube).length < targetCount) {
+              const extraLists = await Promise.all(endpoints.slice(1).map(u => fetch(u).then(r => r.json()).catch(()=>({meals:[]}))));
+              const ids = extraLists.flatMap(x => (Array.isArray(x.meals) ? x.meals : [])).slice(0, 60).map(m => m.idMeal);
+              const details = await Promise.all(ids.map(id =>
+                fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${id}`).then(r=>r.json()).catch(()=>({meals:[]}))
+              ));
+              const detailedMeals = details.flatMap(d => Array.isArray(d.meals) ? d.meals : []);
+              meals = [...meals, ...detailedMeals];
+            }
+
+            const withYoutube = meals
+              .filter(m => m && m.strYoutube && m.strYoutube.includes('youtube.com'))
+              .reduce((acc, m) => {
+                const id = extractYouTubeID(m.strYoutube);
+                if (id && !acc.find(x => x.id === id)) {
+                  acc.push({
+                    id,
+                    title: m.strMeal || 'Meal Video',
+                    thumb: `https://img.youtube.com/vi/${id}/hqdefault.jpg`,
+                    url: `https://www.youtube.com/watch?v=${id}`
+                  });
+                }
+                return acc;
+              }, [])
+              .slice(0, targetCount);
+
+            if (!cancelled) {
+              setVideos(withYoutube);
+              setLoading(false);
+            }
+          } catch (e) {
+            if (!cancelled) {
+              setError('Could not load videos from TheMealDB.');
+              setLoading(false);
+            }
+          }
+        }
+
+        load();
+        return () => { cancelled = true; };
+      }, [targetCount]);
+
+      return { videos, loading, error };
+    }
+
+    function extractYouTubeID(url) {
+      if (!url) return null;
+      const reg = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/;
+      const m = url.match(reg);
+      return m ? m[1] : null;
+    }
+
+    function VideoCard({ video }) {
+      const [hover, setHover] = useState(false);
+      const containerRef = useRef(null);
+
+      return (
+        <div
+          className="bg-gray-800 rounded-2xl overflow-hidden shadow hover:shadow-2xl transition p-3 text-center"
+          onMouseEnter={() => setHover(true)}
+          onMouseLeave={() => setHover(false)}
+          ref={containerRef}
+        >
+          {/* Smaller circular poster */}
+          <div className="mx-auto w-24 h-24 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full overflow-hidden ring-2 ring-orange-500/40">
+            {!hover ? (
+              <img src={video.thumb} alt={video.title} className="w-full h-full" />
+            ) : (
+              <iframe
+                title={video.title}
+                className="w-full h-full"
+                src={`https://www.youtube.com/embed/${video.id}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&loop=1&playlist=${video.id}`}
+                frameBorder="0"
+                allow="autoplay; encrypted-media"
+                allowFullScreen
+              ></iframe>
+            )}
+          </div>
+          <div className="mt-2">
+            <h3 className="text-xxs font-semibold line-clamp-2">{video.title}</h3>
+            <a href={video.url} target="_blank" rel="noopener noreferrer" className="text-xxs text-orange-300 underline">Watch on YouTube</a>
+          </div>
+        </div>
+      );
+    }
+
+    function VideoGallery(){
+      const { videos, loading, error } = useMealDBVideos(20); // 20 smaller cards
+      return (
+        <div className="text-orange-300">
+          <h2 className="text-2xl font-bold mb-6">Cooking Videos (TheMealDB)</h2>
+          {loading && <p className="text-gray-300">Loading videos…</p>}
+          {error && <p className="text-red-400">{error}</p>}
+          {!loading && !error && (
+            // Compact 5x4 style, responsive
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+              {videos.map(v => <VideoCard key={v.id} video={v} />)}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function App(){
+      const [view, setView] = useState('home');
+      const [modalItem, setModalItem] = useState(null);
+      const [searchQuery, setSearchQuery] = useState('');
+      const [submittedComment, setSubmittedComment] = useState('');
+      const [user, setUser] = useState(null);
+
+      const handleCommentSubmit = (text) => setSubmittedComment(text);
+      const handleLogin = (u) => { setUser(u); setView('home'); };
+      const handleRegister = () => { setView('login'); };
+
+      return (
+        <div>
+          <Nav view={view} setView={setView} showSearch={view==='recipes'} searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+
+          <main className="max-w-7xl mx-auto px-4 pt-32 pb-16">
+            {view === 'home' && <Home onOpenModal={setModalItem} onCommentSubmit={handleCommentSubmit} submittedComment={submittedComment} />}
+            {view === 'about' && <About />}
+            {view === 'recipes' && <Recipes onOpenModal={setModalItem} searchQuery={searchQuery} />}
+            {view === 'videos' && <VideoGallery />}
+            {view === 'login' && <Login onLogin={handleLogin} />}
+            {view === 'register' && <Register onRegister={handleRegister} />}
+
+            {/* small welcome if logged in */}
+            {user && (
+              <div className="mt-6 bg-green-900 text-green-200 p-3 rounded-2xl">Welcome back, <strong>{user.name}</strong>!</div>
+            )}
+          </main>
+
+          <Modal item={modalItem} onClose={() => setModalItem(null)} />
+
+          <footer className="bg-orange-600 text-black text-center py-4 mt-16">&copy; 2025 Foodville. All rights reserved.</footer>
+        </div>
+      );
+    }
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
